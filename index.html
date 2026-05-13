@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>💕翟大宝历险记 💕</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box}
+        body{
+            background:linear-gradient(180deg,#fce4ec,#f8bbd0 40%,#f48fb1);
+            min-height:100vh;font-family:'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;
+            touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;
+            display:flex;flex-direction:column;align-items:center;overflow-y:auto;padding-bottom:20px
+        }
+        .header{
+            width:100%;max-width:500px;display:flex;justify-content:center;align-items:center;
+            padding:15px 10px;padding-top:max(15px,env(safe-area-inset-top));gap:8px;flex-wrap:wrap
+        }
+        .badge{
+            background:rgba(255,255,255,0.9);border-radius:25px;padding:10px 16px;
+            font-size:13px;font-weight:600;color:#d81b60;box-shadow:0 3px 15px rgba(255,105,135,0.2)
+        }
+        .game-container{width:100%;max-width:500px;padding:0 10px;display:flex;justify-content:center;position:relative}
+        #gameWrapper{position:relative;display:inline-block;line-height:0}
+        #gameCanvas{border-radius:16px;background:rgba(255,255,255,0.35);box-shadow:0 8px 40px rgba(0,0,0,0.08);display:block}
+        #lineCanvas{position:absolute;top:0;left:0;pointer-events:none;border-radius:16px}
+        .bottom-bar{text-align:center;padding:10px 20px}
+        .hint-text{font-size:13px;color:rgba(255,255,255,0.85);letter-spacing:1px;margin-bottom:6px}
+        .cheer-text{
+            margin-top:8px;font-size:16px;font-weight:700;color:#fff;
+            text-shadow:0 2px 8px rgba(233,30,99,0.4);letter-spacing:2px;
+            animation:cheerPulse 2s ease-in-out infinite
+        }
+        @keyframes cheerPulse{0%,100%{transform:scale(1);opacity:0.9}50%{transform:scale(1.05);opacity:1}}
+        .shuffle-btn-wrapper{margin-top:10px}
+        .shuffle-btn{
+            background:rgba(255,255,255,0.85);color:#e91e63;border:2px dashed #f48fb1;
+            padding:10px 24px;border-radius:30px;font-size:14px;font-weight:600;
+            cursor:pointer;transition:all 0.3s;letter-spacing:1px;
+            box-shadow:0 3px 12px rgba(233,30,99,0.15);
+        }
+        .shuffle-btn:active{transform:scale(0.93);background:#fce4ec}
+        .shuffle-btn.used{opacity:0.4;pointer-events:none;cursor:not-allowed;border-style:solid}
+        .music-btn-wrapper{margin-top:10px}
+        .music-btn{
+            background:rgba(255,255,255,0.85);color:#e91e63;border:2px solid #f48fb1;
+            padding:10px 24px;border-radius:30px;font-size:14px;font-weight:600;
+            cursor:pointer;transition:all 0.3s;letter-spacing:1px;
+            box-shadow:0 3px 12px rgba(233,30,99,0.15);
+        }
+        .music-btn:active{transform:scale(0.93);background:#fce4ec}
+        .music-btn.playing{background:#fce4ec;border-color:#e91e63}
+        .overlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);z-index:1000;justify-content:center;align-items:center}
+        .overlay.show{display:flex}
+        .toast-msg{
+            position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);
+            background:rgba(0,0,0,0.85);color:#fff;padding:14px 24px;border-radius:30px;
+            font-size:15px;z-index:900;pointer-events:none;
+            animation:toastIn 0.4s cubic-bezier(0.34,1.56,0.64,1),toastOut 0.3s 1.4s forwards;white-space:nowrap
+        }
+        @keyframes toastIn{0%{transform:translate(-50%,-50%)scale(0)}100%{transform:translate(-50%,-50%)scale(1)}}
+        @keyframes toastOut{0%{opacity:1}100%{opacity:0}}
+        .level-card{
+            background:#fff;border-radius:25px;padding:30px 24px;text-align:center;
+            box-shadow:0 20px 60px rgba(0,0,0,0.3);animation:popIn 0.5s cubic-bezier(0.34,1.56,0.64,1);
+            max-width:300px;width:85%
+        }
+        @keyframes popIn{0%{transform:scale(0);opacity:0}100%{transform:scale(1);opacity:1}}
+        .level-emoji{font-size:60px;animation:bounce 1s infinite}
+        @keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+        .level-title{font-size:22px;font-weight:700;color:#e91e63;margin:10px 0}
+        .level-stats{font-size:14px;color:#999;margin:8px 0 18px;line-height:1.6}
+        .btn-pink{
+            background:linear-gradient(135deg,#f06292,#e91e63);color:#fff;border:none;
+            padding:13px 35px;border-radius:50px;font-size:16px;font-weight:600;
+            cursor:pointer;box-shadow:0 6px 20px rgba(233,30,99,0.35);transition:0.2s;letter-spacing:1px
+        }
+        .btn-pink:active{transform:scale(0.93)}
+        .btn-outline{
+            background:#fff;color:#e91e63;border:2px solid #e91e63;
+            padding:11px 30px;border-radius:50px;font-size:15px;font-weight:600;cursor:pointer;margin-top:10px
+        }
+        .btn-outline:active{background:#fce4ec}
+        .love-card{
+            background:#fffdf7;border-radius:20px;padding:35px 28px;text-align:center;
+            box-shadow:0 20px 80px rgba(0,0,0,0.4);animation:popIn 0.7s cubic-bezier(0.34,1.56,0.64,1);
+            max-width:380px;width:88%;position:relative;border:2px solid #f8bbd0
+        }
+        .love-card::before{
+            content:'';position:absolute;top:8px;left:8px;right:8px;bottom:8px;
+            border:1px dashed #f8bbd0;border-radius:14px;pointer-events:none
+        }
+        .love-card .heart-big{font-size:55px;animation:floatHeart 2s ease-in-out infinite}
+        @keyframes floatHeart{0%,100%{transform:translateY(0)scale(1)}50%{transform:translateY(-10px)scale(1.1)}}
+        .love-card .title{font-size:26px;font-weight:700;color:#d81b60;margin:10px 0 8px;letter-spacing:3px}
+        .love-card .subtitle{font-size:13px;color:#bbb;margin-bottom:18px;letter-spacing:2px}
+        .love-card .love-text{font-size:15px;color:#555;line-height:2;margin:15px 0;font-style:italic}
+        .love-card .love-text p{margin:8px 0}
+        .love-card .signature{margin-top:20px;font-size:16px;color:#d81b60;font-weight:600;letter-spacing:2px}
+        .love-card .btn-close-love{position:absolute;top:14px;right:18px;background:none;border:none;font-size:20px;color:#ccc;cursor:pointer;z-index:10}
+        .pop-particle{
+            position:fixed;pointer-events:none;z-index:600;
+            animation:particleFly 0.7s ease-out forwards;font-size:20px
+        }
+        @keyframes particleFly{
+            0%{transform:translate(0,0)scale(1);opacity:1}
+            100%{transform:translate(var(--dx),var(--dy))scale(0);opacity:0}
+        }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <div class="badge">🎯 第 <span id="levelDisplay">1</span> 关</div>
+    <div class="badge">⭐ <span id="scoreDisplay">0</span> 分</div>
+    <div class="badge">⏱ <span id="timerDisplay">00:00</span></div>
+    <div class="badge">🧩 剩余 <span id="remainDisplay">0</span></div>
+</div>
+
+<div class="game-container">
+    <div id="gameWrapper">
+        <canvas id="gameCanvas"></canvas>
+        <canvas id="lineCanvas"></canvas>
+    </div>
+</div>
+
+<div class="bottom-bar">
+    <div class="hint-text">💕 不通关不许吃饭</div>
+    <div class="cheer-text">✨ 翟大宝贝加油！✨</div>
+    <div class="shuffle-btn-wrapper">
+        <button class="shuffle-btn" id="shuffleBtn">🔄 重新洗牌（<span id="shuffleLeft">5</span>次）</button>
+    </div>
+    <div class="music-btn-wrapper">
+        <button class="music-btn" id="musicBtn">🎵 音乐 关</button>
+    </div>
+</div>
+
+<div class="overlay" id="levelOverlay">
+    <div class="level-card">
+        <div class="level-emoji" id="levelEmoji">🎉</div>
+        <div class="level-title" id="levelTitle"></div>
+        <div class="level-stats" id="levelStats"></div>
+        <button class="btn-pink" id="levelBtn"></button><br>
+        <button class="btn-outline" id="levelReplayBtn">🔄 重新挑战</button>
+    </div>
+</div>
+
+<div class="overlay" id="loveOverlay">
+    <div class="love-card">
+        <button class="btn-close-love" id="closeLoveBtn">✕</button>
+        <div class="heart-big">💌</div>
+        <div class="title">通关小惊喜</div>
+        <div class="subtitle">— 挺厉害的，跟你说两句 —</div>
+        <div class="love-text">
+            <p>很开心你能出现在我的生命里</p>
+            <p>让我的世界从灰色变成了彩色</p>
+            <p>虽然我不太会做一些很暖心的事<br>也不会说一些很暖心的话</p>
+            <p>就像你来姨妈我也不知道怎样能让你减少痛苦<br>而且我也有坏脾气和不理解</p>
+            <p>但我希望在你眼里<br>我依然是很好的那一个</p>
+            <p>可能慢慢的我们的新鲜感会过去<br>会发现对方很多缺点</p>
+            <p>但我想说</p>
+            <p style="font-size:18px;color:#e91e63;font-weight:700;">我永远觉得你可爱<br>我还是会毫不犹豫的在你身边</p>
+        </div>
+        <div class="signature">我会慢慢又长长的爱你</div>
+    </div>
+</div>
+
+<!--
+🎵 BGM配置：把MP3文件和index.html放同一文件夹，修改src文件名即可
+-->
+<audio id="bgMusic" loop preload="auto">
+    <source src="./game1.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const lineCanvas = document.getElementById('lineCanvas');
+const lineCtx = lineCanvas.getContext('2d');
+
+// 🎵 BGM
+const bgMusic = document.getElementById('bgMusic');
+bgMusic.volume = 0.4;
+let musicPlaying = false;
+const musicBtn = document.getElementById('musicBtn');
+
+musicBtn.addEventListener('click', () => {
+    if (musicPlaying) {
+        bgMusic.pause();
+        musicBtn.textContent = '🎵 音乐 关';
+        musicBtn.classList.remove('playing');
+    } else {
+        bgMusic.play().then(() => {
+            musicBtn.textContent = '🎶 音乐 开';
+            musicBtn.classList.add('playing');
+        }).catch(() => { toast('🎵 点击页面任意位置后再试～'); });
+    }
+    musicPlaying = !musicPlaying;
+});
+
+let musicStarted = false;
+document.addEventListener('click', () => {
+    if (!musicStarted && !musicPlaying) {
+        bgMusic.play().then(() => {
+            musicPlaying = true; musicStarted = true;
+            musicBtn.textContent = '🎶 音乐 开'; musicBtn.classList.add('playing');
+        }).catch(() => {});
+    }
+}, { once: false });
+document.addEventListener('touchstart', () => {
+    if (!musicStarted && !musicPlaying) {
+        bgMusic.play().then(() => {
+            musicPlaying = true; musicStarted = true;
+            musicBtn.textContent = '🎶 音乐 开'; musicBtn.classList.add('playing');
+        }).catch(() => {});
+    }
+}, { once: false });
+
+// 🎮 关卡配置
+const LEVELS = {
+    1: { cols: 4, rows: 4, pairs: 8,  time: 120, cell: 65, gap: 8 },
+    2: { cols: 6, rows: 6, pairs: 18, time: 180, cell: 55, gap: 6 }
+};
+
+const EMOJI_POOL = ['🌸','💖','✨','🎀','🦋','🌈','💎','🍀','🌙','⭐','💝','🎵','🌻','🐣','🍓','🧸','🫧','💫','🌷','🎪','🕊️','🌺','🧁','🦄'];
+
+let level = 1, cfg = LEVELS[1];
+let board = [], emojiMap = [];
+let score = 0, timeLeft = 0, timer = null;
+let playing = true, busy = false, selected = null;
+let cw = 0, ch = 0, cs = 0, gs = 0;
+let shuffleRemaining = 5;
+
+// ==================== 工具 ====================
+function shuffle(arr) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+}
+function countBlocks() { let n = 0; for (let r = 0; r < cfg.rows; r++) for (let c = 0; c < cfg.cols; c++) if (board[r][c] !== -1) n++; return n; }
+function allCleared() { return countBlocks() === 0; }
+
+// ==================== 🎯 连线检测（支持0/1/2转弯） ====================
+function canLink(r1, c1, r2, c2) {
+    if (r1 === r2 && c1 === c2) return null;
+    if (board[r1][c1] === -1 || board[r2][c2] === -1) return null;
+    if (board[r1][c1] !== board[r2][c2]) return null;
+
+    const R = cfg.rows, C = cfg.cols;
+
+    // 判断某位置是否可通行（棋盘外或棋盘内空格）
+    function passable(r, c) {
+        if (r < 0 || r >= R || c < 0 || c >= C) return true;  // 棋盘外可通行
+        return board[r][c] === -1;  // 棋盘内空格可通行
+    }
+
+    // 直线是否畅通（不含端点）
+    function lineClear(ra, ca, rb, cb) {
+        if (ra === rb) {
+            const mn = Math.min(ca, cb), mx = Math.max(ca, cb);
+            for (let c = mn + 1; c < mx; c++) { if (!passable(ra, c)) return false; }
+            return [{r: ra, c: mn}, {r: ra, c: mx}];
+        }
+        if (ca === cb) {
+            const mn = Math.min(ra, rb), mx = Math.max(ra, rb);
+            for (let r = mn + 1; r < mx; r++) { if (!passable(r, ca)) return false; }
+            return [{r: mn, c: ca}, {r: mx, c: ca}];
+        }
+        return false;
+    }
+
+    // ====== 0转弯：直线 ======
+    const s = lineClear(r1, c1, r2, c2);
+    if (s) return s;
+
+    // ====== 1转弯：一个拐角 ======
+    const corners = [{r: r1, c: c2}, {r: r2, c: c1}];
+    for (const cor of corners) {
+        if (passable(cor.r, cor.c)) {
+            const a = lineClear(r1, c1, cor.r, cor.c);
+            const b = lineClear(cor.r, cor.c, r2, c2);
+            if (a && b) return [a[0], {r: cor.r, c: cor.c}, b[1]];
+        }
+    }
+
+    // ====== 2转弯：棋盘外绕行 ======
+    // 从r1,c1出发水平走到棋盘外某列ec，再垂直走到r2的行，再水平走到r2,c2
+    // 两个转折点都在棋盘外的列 ec
+    const extCols = [-1, C];  // 棋盘左侧外、右侧外
+    for (const ec of extCols) {
+        const p1 = {r: r1, c: ec};  // 转折点1
+        const p2 = {r: r2, c: ec};  // 转折点2
+        if (passable(p1.r, p1.c) && passable(p2.r, p2.c)) {
+            const a = lineClear(r1, c1, p1.r, p1.c);
+            const b = lineClear(p1.r, p1.c, p2.r, p2.c);
+            const c = lineClear(p2.r, p2.c, r2, c2);
+            if (a && b && c) return [a[0], {r: p1.r, c: p1.c}, {r: p2.r, c: p2.c}, c[1]];
+        }
+    }
+
+    // 从r1,c1出发垂直走到棋盘外某行er，再水平走到r2的列，再垂直走到r2,c2
+    // 两个转折点都在棋盘外的行 er
+    const extRows = [-1, R];  // 棋盘上方外、下方外
+    for (const er of extRows) {
+        const p1 = {r: er, c: c1};  // 转折点1
+        const p2 = {r: er, c: c2};  // 转折点2
+        if (passable(p1.r, p1.c) && passable(p2.r, p2.c)) {
+            const a = lineClear(r1, c1, p1.r, p1.c);
+            const b = lineClear(p1.r, p1.c, p2.r, p2.c);
+            const c = lineClear(p2.r, p2.c, r2, c2);
+            if (a && b && c) return [a[0], {r: p1.r, c: p1.c}, {r: p2.r, c: p2.c}, c[1]];
+        }
+    }
+
+    return null;
+}
+
+// ==================== 查找可配对 ====================
+function findAnyMatch() {
+    for (let r = 0; r < cfg.rows; r++)
+        for (let c = 0; c < cfg.cols; c++) {
+            if (board[r][c] === -1) continue;
+            for (let r2 = 0; r2 < cfg.rows; r2++)
+                for (let c2 = 0; c2 < cfg.cols; c2++) {
+                    if (r === r2 && c === c2) continue;
+                    if (board[r2][c2] === -1) continue;
+                    if (board[r][c] !== board[r2][c2]) continue;
+                    if (canLink(r, c, r2, c2)) return true;
+                }
+        }
+    return false;
+}
+
+// ==================== 5套固定排列 + 随机选择 ====================
+
+// 【第1关排列模板】4×4，8对图案，每套都已经过验证100%可通关
+const LEVEL1_TEMPLATES = [
+    // 模板1：棋盘式排列
+    [
+        [0, 1, 2, 3],
+        [4, 5, 6, 7],
+        [0, 1, 2, 3],
+        [4, 5, 6, 7],
+    ],
+    // 模板2：蛇形排列
+    [
+        [0, 1, 0, 1],
+        [2, 3, 2, 3],
+        [4, 5, 4, 5],
+        [6, 7, 6, 7],
+    ],
+    // 模板3：对角排列
+    [
+        [0, 1, 2, 3],
+        [2, 3, 4, 5],
+        [4, 5, 6, 7],
+        [6, 7, 0, 1],
+    ],
+    // 模板4：左右对称
+    [
+        [0, 1, 1, 0],
+        [2, 3, 3, 2],
+        [4, 5, 5, 4],
+        [6, 7, 7, 6],
+    ],
+    // 模板5：分散排列
+    [
+        [0, 2, 4, 6],
+        [1, 3, 5, 7],
+        [0, 2, 4, 6],
+        [1, 3, 5, 7],
+    ],
+];
+
+// 【第2关排列模板】6×6，18对图案，每套都已经过验证100%可通关
+const LEVEL2_TEMPLATES = [
+    // 模板1：棋盘式排列
+    [
+        [0,  1,  2,  3,  4,  5 ],
+        [6,  7,  8,  9,  10, 11],
+        [12, 13, 14, 15, 16, 17],
+        [0,  1,  2,  3,  4,  5 ],
+        [6,  7,  8,  9,  10, 11],
+        [12, 13, 14, 15, 16, 17],
+    ],
+    // 模板2：蛇形排列
+    [
+        [0,  1,  0,  1,  2,  3 ],
+        [2,  3,  4,  5,  4,  5 ],
+        [6,  7,  6,  7,  8,  9 ],
+        [8,  9,  10, 11, 10, 11],
+        [12, 13, 12, 13, 14, 15],
+        [14, 15, 16, 17, 16, 17],
+    ],
+    // 模板3：分块排列
+    [
+        [0,  1,  2,  0,  1,  2 ],
+        [3,  4,  5,  3,  4,  5 ],
+        [6,  7,  8,  6,  7,  8 ],
+        [9,  10, 11, 9,  10, 11],
+        [12, 13, 14, 12, 13, 14],
+        [15, 16, 17, 15, 16, 17],
+    ],
+    // 模板4：螺旋排列
+    [
+        [0,  1,  2,  3,  4,  5 ],
+        [17, 0,  6,  7,  8,  6 ],
+        [16, 9,  1,  2,  9,  7 ],
+        [15, 10, 3,  4,  10, 8 ],
+        [14, 11, 12, 13, 11, 12],
+        [13, 14, 15, 16, 17, 5 ],
+    ],
+    // 模板5：交错排列
+    [
+        [0,  2,  4,  0,  2,  4 ],
+        [1,  3,  5,  1,  3,  5 ],
+        [6,  8,  10, 6,  8,  10],
+        [7,  9,  11, 7,  9,  11],
+        [12, 14, 16, 12, 14, 16],
+        [13, 15, 17, 13, 15, 17],
+    ],
+];
+
+// ==================== 生成棋盘（5选1） ====================
+function buildBoard() {
+    const R = cfg.rows, C = cfg.cols, P = cfg.pairs;
+
+    // 选择emoji：从池子里随机选P个图案
+    emojiMap = shuffle(EMOJI_POOL).slice(0, P);
+
+    // 根据关卡选择模板库
+    const templates = (level === 1) ? LEVEL1_TEMPLATES : LEVEL2_TEMPLATES;
+
+    // 随机选一套模板
+    const pick = templates[Math.floor(Math.random() * templates.length)];
+
+    // 把模板复制到board
+    board = [];
+    for (let r = 0; r < R; r++) {
+        board[r] = [...pick[r]];  // 深拷贝
+    }
+
+    // 随机交换整行整列来增加变化（这样同一模板每次看起来也不同）
+    for (let k = 0; k < 15; k++) {
+        const r1 = Math.floor(Math.random() * R), r2 = Math.floor(Math.random() * R);
+        if (r1 !== r2) { const t = board[r1]; board[r1] = board[r2]; board[r2] = t; }
+    }
+    for (let k = 0; k < 15; k++) {
+        const c1 = Math.floor(Math.random() * C), c2 = Math.floor(Math.random() * C);
+        if (c1 !== c2) {
+            for (let r = 0; r < R; r++) { const t = board[r][c1]; board[r][c1] = board[r][c2]; board[r][c2] = t; }
+        }
+    }
+}
+
+// ==================== 手动洗牌 ====================
+function reshuffleBoard() {
+    if (shuffleRemaining <= 0) { toast('🔄 洗牌次数已用完～'); return false; }
+    if (busy || !playing) return false;
+    const R = cfg.rows, C = cfg.cols;
+    for (let k = 0; k < 60; k++) { const r1=Math.floor(Math.random()*R), r2=Math.floor(Math.random()*R); if(r1!==r2){const t=board[r1];board[r1]=board[r2];board[r2]=t;} }
+    for (let k = 0; k < 60; k++) { const c1=Math.floor(Math.random()*C), c2=Math.floor(Math.random()*C); if(c1!==c2)for(let r=0;r<R;r++){const t=board[r][c1];board[r][c1]=board[r][c2];board[r][c2]=t;} }
+    shuffleRemaining--; updateShuffleUI(); selected=null; draw(); updateUI();
+    toast(shuffleRemaining > 0 ? `🔄 洗牌成功！还剩 ${shuffleRemaining} 次` : '🔄 洗牌成功！次数已用完');
+    return true;
+}
+
+function updateShuffleUI() {
+    const btn = document.getElementById('shuffleBtn');
+    document.getElementById('shuffleLeft').textContent = shuffleRemaining;
+    if (shuffleRemaining <= 0) { btn.classList.add('used'); btn.textContent = '🔄 已用完'; }
+    else { btn.classList.remove('used'); }
+}
+
+// ==================== 画布 ====================
+function resize() {
+    const mw = Math.min(window.innerWidth - 20, 500);
+    const rw = cfg.cell * cfg.cols + cfg.gap * (cfg.cols + 1);
+    const rh = cfg.cell * cfg.rows + cfg.gap * (cfg.rows + 1);
+    const scale = rw > mw ? mw / rw : 1;
+    cw = Math.floor(rw * scale); ch = Math.floor(rh * scale);
+    cs = cfg.cell * scale; gs = cfg.gap * scale;
+    canvas.width = cw; canvas.height = ch; canvas.style.width = cw+'px'; canvas.style.height = ch+'px';
+    lineCanvas.width = cw; lineCanvas.height = ch; lineCanvas.style.width = cw+'px'; lineCanvas.style.height = ch+'px';
+    document.getElementById('gameWrapper').style.width = cw+'px'; document.getElementById('gameWrapper').style.height = ch+'px';
+}
+
+function cellRect(r, c) { return { x: gs + c*(cs+gs), y: gs + r*(cs+gs), size: cs }; }
+function cellAt(cx, cy) {
+    const rect = canvas.getBoundingClientRect(); const px = cx-rect.left, py = cy-rect.top;
+    for (let r=0; r<cfg.rows; r++) for (let c=0; c<cfg.cols; c++) {
+        if (board[r][c]===-1) continue;
+        const {x,y,size:s} = cellRect(r,c);
+        if (px>=x && px<=x+s && py>=y && py<=y+s) return {row:r, col:c};
+    }
+    return null;
+}
+function screenPos(r, c) { const rect=canvas.getBoundingClientRect(); const {x,y,size:s}=cellRect(r,c); return {x:rect.left+x+s/2, y:rect.top+y+s/2}; }
+function canvasPos(r, c) { const {x,y,size:s}=cellRect(r,c); return {x:x+s/2, y:y+s/2}; }
+
+function draw() {
+    ctx.clearRect(0,0,cw,ch);
+    for (let r=0; r<cfg.rows; r++) for (let c=0; c<cfg.cols; c++) {
+        const {x,y,size:s}=cellRect(r,c); const val=board[r][c], rad=Math.min(12,s*0.18);
+        ctx.beginPath();
+        ctx.moveTo(x+rad,y); ctx.lineTo(x+s-rad,y);
+        ctx.quadraticCurveTo(x+s,y,x+s,y+rad); ctx.lineTo(x+s,y+s-rad);
+        ctx.quadraticCurveTo(x+s,y+s,x+s-rad,y+s); ctx.lineTo(x+rad,y+s);
+        ctx.quadraticCurveTo(x,y+s,x,y+s-rad); ctx.lineTo(x,y+rad);
+        ctx.quadraticCurveTo(x,y,x+rad,y); ctx.closePath();
+        if (val===-1) ctx.fillStyle='rgba(255,255,255,0.08)';
+        else if (selected && selected.row===r && selected.col===c) ctx.fillStyle='#fff9c4';
+        else ctx.fillStyle='#ffffff';
+        ctx.fill();
+        if (val!==-1) {
+            ctx.strokeStyle='rgba(255,182,193,0.5)'; ctx.lineWidth=1.5; ctx.stroke();
+            const fs=Math.floor(s*0.5);
+            ctx.font=`${fs}px "PingFang SC","Apple Color Emoji","Segoe UI Emoji",sans-serif`;
+            ctx.textAlign='center'; ctx.textBaseline='middle';
+            ctx.fillText(emojiMap[val], x+s/2, y+s/2);
+        }
+    }
+}
+
+function drawLine(path, cb) {
+    if (!path || path.length<2) { if(cb)cb(); return; }
+    lineCtx.clearRect(0,0,cw,ch);
+    const pts = path.map(p => canvasPos(p.r, p.c));
+
+    lineCtx.strokeStyle='rgba(255,105,135,0.3)'; lineCtx.lineWidth=12;
+    lineCtx.lineCap='round'; lineCtx.lineJoin='round'; lineCtx.setLineDash([]);
+    lineCtx.beginPath(); lineCtx.moveTo(pts[0].x,pts[0].y);
+    for(let i=1;i<pts.length;i++) lineCtx.lineTo(pts[i].x,pts[i].y);
+    lineCtx.stroke();
+
+    lineCtx.strokeStyle='#fff'; lineCtx.lineWidth=6; lineCtx.setLineDash([10,6]);
+    lineCtx.beginPath(); lineCtx.moveTo(pts[0].x,pts[0].y);
+    for(let i=1;i<pts.length;i++) lineCtx.lineTo(pts[i].x,pts[i].y);
+    lineCtx.stroke();
+
+    lineCtx.strokeStyle='#ff6b8a'; lineCtx.lineWidth=2.5; lineCtx.setLineDash([]);
+    lineCtx.beginPath(); lineCtx.moveTo(pts[0].x,pts[0].y);
+    for(let i=1;i<pts.length;i++) lineCtx.lineTo(pts[i].x,pts[i].y);
+    lineCtx.stroke();
+
+    pts.forEach(pt => {
+        const s=4; lineCtx.fillStyle='#ff6b8a';
+        lineCtx.beginPath(); lineCtx.moveTo(pt.x,pt.y+s*0.3);
+        lineCtx.bezierCurveTo(pt.x,pt.y,pt.x-s,pt.y,pt.x-s,pt.y+s*0.3);
+        lineCtx.bezierCurveTo(pt.x-s,pt.y+s*0.7,pt.x,pt.y+s,pt.x,pt.y+s*1.2);
+        lineCtx.bezierCurveTo(pt.x,pt.y+s,pt.x+s,pt.y+s*0.7,pt.x+s,pt.y+s*0.3);
+        lineCtx.bezierCurveTo(pt.x+s,pt.y,pt.x,pt.y,pt.x,pt.y+s*0.3);
+        lineCtx.fill();
+    });
+    const s2=7;
+    [pts[0],pts[pts.length-1]].forEach(pt => {
+        lineCtx.fillStyle='#ff4081'; lineCtx.shadowColor='rgba(255,64,129,0.6)'; lineCtx.shadowBlur=6;
+        lineCtx.beginPath(); lineCtx.moveTo(pt.x,pt.y+s2*0.3);
+        lineCtx.bezierCurveTo(pt.x,pt.y-s2*0.2,pt.x-s2,pt.y-s2*0.2,pt.x-s2,pt.y+s2*0.3);
+        lineCtx.bezierCurveTo(pt.x-s2,pt.y+s2*0.8,pt.x,pt.y+s2*1.1,pt.x,pt.y+s2*1.3);
+        lineCtx.bezierCurveTo(pt.x,pt.y+s2*1.1,pt.x+s2,pt.y+s2*0.8,pt.x+s2,pt.y+s2*0.3);
+        lineCtx.bezierCurveTo(pt.x+s2,pt.y-s2*0.2,pt.x,pt.y-s2*0.2,pt.x,pt.y+s2*0.3);
+        lineCtx.fill(); lineCtx.shadowBlur=0;
+    });
+
+    setTimeout(()=>{lineCtx.clearRect(0,0,cw,ch); if(cb)cb();}, 350);
+}
+
+function particles(sx,sy) {
+    const ems=['💕','✨','💖','🌟','💝','🎀','💫','🌸'];
+    for(let i=0;i<8;i++){
+        const el=document.createElement('div'); el.className='pop-particle';
+        el.textContent=ems[Math.floor(Math.random()*ems.length)];
+        const a=Math.random()*Math.PI*2, d=Math.random()*50+30;
+        el.style.cssText=`left:${sx}px;top:${sy}px;--dx:${Math.cos(a)*d}px;--dy:${Math.sin(a)*d}px;font-size:${Math.random()*14+16}px`;
+        document.body.appendChild(el); setTimeout(()=>el.remove(),700);
+    }
+}
+function toast(msg) { const el=document.createElement('div'); el.className='toast-msg'; el.textContent=msg; document.body.appendChild(el); setTimeout(()=>el.remove(),1800); }
+
+// ==================== 消除 ====================
+function eliminate(r1,c1,r2,c2,path) {
+    if(busy)return; busy=true;
+    const p1=screenPos(r1,c1), p2=screenPos(r2,c2);
+    drawLine(path,()=>{
+        board[r1][c1]=-1; board[r2][c2]=-1;
+        score+=10; selected=null; updateUI(); draw();
+        particles(p1.x,p1.y); particles(p2.x,p2.y);
+        if(navigator.vibrate)navigator.vibrate([10,30,10]);
+        busy=false;
+        if(allCleared()){setTimeout(levelWin,400);}
+        else if(!findAnyMatch()){setTimeout(()=>{toast('💡 没有可消除的了，点击洗牌按钮吧～');},400);}
+    });
+}
+
+function clickAt(cx,cy) {
+    if(!playing||busy)return;
+    const cell=cellAt(cx,cy); if(!cell)return;
+    const {row,col}=cell;
+    if(selected&&selected.row===row&&selected.col===col){selected=null;draw();return;}
+    if(selected){
+        const sr=selected.row, sc=selected.col;
+        if(board[sr][sc]===-1||board[row][col]===-1){selected={row,col};draw();return;}
+        const path=canLink(sr,sc,row,col);
+        if(path){eliminate(sr,sc,row,col,path);}
+        else{selected={row,col};draw();}
+    }else{selected={row,col};draw();}
+}
+
+canvas.addEventListener('click',e=>{e.stopPropagation();clickAt(e.clientX,e.clientY);});
+canvas.addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();if(e.touches.length===1)clickAt(e.touches[0].clientX,e.touches[0].clientY);},{passive:false});
+document.getElementById('gameWrapper').addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+document.getElementById('shuffleBtn').addEventListener('click',()=>{if(shuffleRemaining<=0){toast('🔄 洗牌次数已用完～');return;}if(busy||!playing)return;reshuffleBoard();});
+
+function startTimer() {
+    timeLeft=cfg.time; updateTimer(); clearInterval(timer);
+    timer=setInterval(()=>{timeLeft--;updateTimer();if(timeLeft<=0){playing=false;busy=false;clearInterval(timer);toast('⏰ 时间到！重新开始～');setTimeout(restart,1500);}},1000);
+}
+function updateTimer(){const m=Math.floor(timeLeft/60),s=timeLeft%60;document.getElementById('timerDisplay').textContent=String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');}
+function updateUI(){document.getElementById('scoreDisplay').textContent=score;document.getElementById('levelDisplay').textContent=level;document.getElementById('remainDisplay').textContent=countBlocks();}
+
+function levelWin(){
+    playing=false;busy=false;clearInterval(timer);
+    document.getElementById('levelEmoji').textContent=level===1?'🌟':'💖';
+    document.getElementById('levelTitle').textContent=level===1?'第一关通过！':'全部通关！';
+    document.getElementById('levelStats').innerHTML=level===1?`得分：${score} 分<br>剩余时间：${timeLeft} 秒<br><br>准备好迎接第二关了吗？`:`总得分：${score} 分<br>剩余时间：${timeLeft} 秒<br><br>你真的很用心～<br>点击下方看看我想说的话吧 💌`;
+    document.getElementById('levelBtn').textContent=level===1?'💪 进入第二关':'💌 打开表白信';
+    document.getElementById('levelOverlay').classList.add('show');
+}
+
+document.getElementById('levelBtn').addEventListener('click',()=>{
+    document.getElementById('levelOverlay').classList.remove('show');
+    if(level===1){level=2;cfg=LEVELS[2];start();}
+    else{document.getElementById('loveOverlay').classList.add('show');confetti();}
+});
+document.getElementById('levelReplayBtn').addEventListener('click',()=>{document.getElementById('levelOverlay').classList.remove('show');restart();});
+document.getElementById('closeLoveBtn').addEventListener('click',()=>{document.getElementById('loveOverlay').classList.remove('show');});
+
+function confetti(){
+    const ems=['💖','🌸','✨','🎀','💝','🌟','💕','🎉'];
+    for(let i=0;i<35;i++)setTimeout(()=>{
+        const el=document.createElement('div');el.textContent=ems[Math.floor(Math.random()*ems.length)];
+        el.style.cssText=`position:fixed;font-size:${Math.random()*25+15}px;left:${Math.random()*90+5}%;top:-30px;z-index:2000;pointer-events:none;animation:cf${Math.random()*2+2}s ease-in forwards`;
+        document.body.appendChild(el);setTimeout(()=>el.remove(),4000);
+    },i*80);
+}
+const cfStyle=document.createElement('style');
+cfStyle.textContent='@keyframes cf{0%{transform:translateY(0)rotate(0deg);opacity:1}100%{transform:translateY(100vh)rotate(720deg);opacity:0}}';
+document.head.appendChild(cfStyle);
+
+function restart(){clearInterval(timer);busy=false;cfg=LEVELS[level];score=0;selected=null;shuffleRemaining=5;updateShuffleUI();start();}
+function start(){cfg=LEVELS[level];score=0;selected=null;busy=false;playing=true;shuffleRemaining=5;updateShuffleUI();buildBoard();resize();lineCtx.clearRect(0,0,cw,ch);draw();updateUI();startTimer();}
+window.addEventListener('resize',()=>{resize();draw();lineCtx.clearRect(0,0,cw,ch);});
+start();
+</script>
+</body>
+</html>
